@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Ada — Engineering Mentor</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#chat-heading" class="skip-link visually-hidden">Skip to chat</a>
+
+  <div id="app-shell" class="app-shell">
+    <!-- Conversations Sidebar -->
+    <nav class="sidebar" aria-label="Conversations">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">a</span>
+          <div class="brand-copy">
+            <span class="brand-name">Ada</span>
+            <span class="brand-role">Coding mentor</span>
+          </div>
+        </div>
+
+        <button type="button" id="new-chat-btn" class="btn btn-new-chat">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span>New chat</span>
+        </button>
+      </div>
+
+      <p class="sidebar-heading" id="conversations-label">Recent</p>
+      <ul id="conversation-list" class="conversation-list scroller" role="list" aria-labelledby="conversations-label"></ul>
+
+      <footer class="sidebar-footer">
+        <div class="api-pill">
+          <span id="api-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="api-status-text">Checking connection…</span>
+        </div>
+        <span id="model-name" class="model-tag">gemini-2.5-flash</span>
+      </footer>
+    </nav>
+
+    <!-- Main Chat Canvas -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <h1 id="chat-heading" class="chat-title" tabindex="-1">New conversation</h1>
+        <button
+          type="button"
+          id="toggle-inspector-btn"
+          class="btn btn-subtle inspector-toggle"
+          aria-expanded="true"
+          aria-controls="context-inspector"
+        >
+          <span>Context</span>
+          <span id="header-window-pill" class="window-pill">0/8</span>
+        </button>
+      </header>
+
+      <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Error Banner -->
+      <div id="error-banner" class="error-banner" role="alert" hidden>
+        <div class="error-banner-body">
+          <strong id="error-title">Something went wrong</strong>
+          <p id="error-message"></p>
+        </div>
+        <div class="error-banner-actions">
+          <button type="button" id="retry-btn" class="btn btn-subtle" hidden>Try again</button>
+          <button type="button" id="dismiss-error-btn" class="btn btn-ghost">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Message Thread -->
+      <div id="messages-container" class="messages-container scroller" role="log" aria-live="off" aria-label="Chat messages">
+        <div id="empty-state" class="empty-state">
+          <h2 class="empty-heading">What are we working on?</h2>
+          <p class="empty-copy">
+            Ask about a tricky bug, talk through a system design tradeoff, or paste a snippet to walk through together.
+          </p>
+          <div class="starter-prompts" role="group" aria-label="Example prompts">
+            <button type="button" class="prompt-card" data-prompt="Why does my async loop in JavaScript finish before the promises inside it resolve?">
+              Why does my async loop finish before its promises resolve?
+            </button>
+            <button type="button" class="prompt-card" data-prompt="Hash map vs balanced binary search tree — when does the difference actually matter in practice?">
+              Hash map vs balanced BST — when does it actually matter?
+            </button>
+            <button type="button" class="prompt-card" data-prompt="I'm building a Node.js + Express API for an internship project and want to organize my routes, services, and error handling cleanly. Where should I start?">
+              Review how to structure a Node.js + Express backend
+            </button>
+          </div>
+        </div>
+
+        <ol id="message-list" class="message-list" role="list"></ol>
+
+        <div id="typing-indicator" class="typing-indicator" hidden>
+          <span class="speaker-label">Ada</span>
+          <span class="typing-dots" aria-label="Ada is replying">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="dot" aria-hidden="true"></span>
+            <span class="dot" aria-hidden="true"></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Composer -->
+      <div class="composer-wrap">
+        <form id="chat-form" class="composer" novalidate>
+          <label for="chat-input" class="visually-hidden">Message Ada</label>
+          <textarea
+            id="chat-input"
+            name="message"
+            rows="1"
+            placeholder="Message Ada…"
+            aria-describedby="composer-hint"
+            required
+          ></textarea>
+          <div class="composer-bar">
+            <p id="composer-hint" class="composer-hint">
+              <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for new line
+            </p>
+            <button type="submit" id="send-btn" class="btn btn-send" aria-label="Send message">
+              <span>Send</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M8 12.5V3.5M8 3.5L4 7.5M8 3.5l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- Context Inspector -->
+    <aside id="context-inspector" class="inspector scroller" aria-label="Context window">
+      <div class="inspector-block">
+        <div class="inspector-title-row">
+          <h2>Context window</h2>
+          <span id="window-usage-label" class="usage-label">0 / 8 msgs</span>
+        </div>
+
+        <div class="usage-track" aria-hidden="true">
+          <div id="window-usage-fill" class="usage-fill" style="width: 0%"></div>
+        </div>
+
+        <div class="control-group">
+          <label for="strategy-select">Strategy</label>
+          <select id="strategy-select">
+            <option value="summary">Running summary + recent window</option>
+            <option value="truncate">Sliding window (last N messages)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="window-select">Window size</label>
+          <select id="window-select">
+            <option value="4">4 messages (2 turns)</option>
+            <option value="6">6 messages (3 turns)</option>
+            <option value="8" selected>8 messages (4 turns)</option>
+            <option value="12">12 messages (6 turns)</option>
+            <option value="20">20 messages (10 turns)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="inspector-block">
+        <h3>Last turn sent</h3>
+        <dl class="stat-list">
+          <div class="stat-row">
+            <dt>Stored in thread</dt>
+            <dd id="metric-total">0</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Sent verbatim</dt>
+            <dd id="metric-sent">0</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Folded into summary</dt>
+            <dd id="metric-summarized">0</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Trimmed</dt>
+            <dd id="metric-dropped">0</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Est. prompt tokens</dt>
+            <dd id="metric-tokens">0</dd>
+          </div>
+        </dl>
+        <p id="fallback-note" class="fallback-note" hidden>
+          Summary request failed on the last turn, so Ada fell back to sliding-window truncation.
+        </p>
+      </div>
+
+      <div class="inspector-block">
+        <h3>Memory</h3>
+        <div id="summary-box" class="summary-box">
+          <p class="summary-empty">
+            Older turns will be summarized here once the thread grows past the window size.
+          </p>
+        </div>
+      </div>
+
+      <div class="inspector-block">
+        <details class="persona-details">
+          <summary>About Ada's system prompt</summary>
+          <p class="persona-copy">
+            Ada is instructed to act as a practical Socratic engineering mentor: explain the underlying cause first, keep examples focused, point out edge cases, and ask a guiding follow-up when you're debugging or learning.
+          </p>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
